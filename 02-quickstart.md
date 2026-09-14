@@ -1,74 +1,80 @@
-# 第 2 章 · 快速开始：构建与运行
+# Chapter 2 · Quick Start: Build and Run
 
-本章带你把 Mario 跑起来，并认识命令行工具的几种用法。
+> Language: English · [中文](02-quickstart.zh)
 
-## 2.1 构建
+This chapter gets Mario running and introduces the several ways to use the command-line tool.
 
-项目使用 GNU Make。在仓库根目录执行：
+## 2.1 Build
+
+The project uses GNU Make. In the repository root, run:
 
 ```bash
 make
 ```
 
-成功后会在 `build/` 目录生成可执行文件 `build/mario`，并输出 `done`。
+On success it produces the executable `build/mario` in the `build/` directory and prints `done`.
 
-构建过程由根目录的 [`Makefile`](https://github.com/MisaZhu/mario_js/blob/master/Makefile) 与 [`lang/js/lang.mk`](https://github.com/MisaZhu/mario_js/blob/master/lang/js/lang.mk) 共同驱动：
+The build is driven jointly by the root [`Makefile`](https://github.com/MisaZhu/mario_js/blob/master/Makefile) and [`lang/js/lang.mk`](https://github.com/MisaZhu/mario_js/blob/master/lang/js/lang.mk):
 
-- `Makefile` 负责编译内核（`mario/mario.o`、`mario/lex/mario_lex.o`、`mario/bcdump/bcdump.o`）与命令行程序（`bin/mario/*`）。
-- `lang.mk` 负责列出 JS 语言层与所有内建 native 类的目标文件。
+- `Makefile` compiles the kernel (`mario/mario.o`, `mario/lex/mario_lex.o`, `mario/bcdump/bcdump.o`) and the command-line program (`bin/mario/*`).
+- `lang.mk` lists the object files of the JS language layer and all built-in native classes.
 
-清理构建产物：
+To clean build artifacts:
 
 ```bash
 make clean
 ```
 
-### 打开调试（可选）
+### Enable debugging (optional)
 
 ```bash
 make MARIO_DEBUG=yes
 ```
 
-这会加上 `-g -DMARIO_DEBUG`，并启用 `bin/lib/mem_debug.c` 里的内存调试分配器（`malloc_debug`/`free_debug`），用于排查内存泄漏与越界。
+This adds `-g -DMARIO_DEBUG` and enables the memory-debugging allocator (`malloc_debug`/`free_debug`) in `bin/lib/mem_debug.c`, used to track down memory leaks and out-of-bounds accesses.
 
-## 2.2 运行一个脚本
+## 2.2 Run a script
 
-最简单的用法，直接把 `.js` 文件作为参数：
+The simplest usage is to pass the `.js` file directly as an argument:
 
 ```bash
 ./build/mario test/js/class.js
 ```
 
-程序会读取文件 → 编译成字节码 → 执行。`test/js/` 下有若干示例脚本可以直接尝试：
+The program reads the file → compiles it to bytecode → executes it. There are several example scripts under `test/js/` you can try right away:
 
-| 文件 | 演示内容 |
+| File | Demonstrates |
 | --- | --- |
-| `test/js/class.js` | 函数、类、继承、`super`、`for...in` |
-| `test/js/closure.js` | 闭包 |
+| `test/js/class.js` | functions, classes, inheritance, `super`, `for...in` |
+| `test/js/closure.js` | closures |
 | `test/js/promise.js` | Promise |
-| `test/js/string.js` | 字符串内建方法 |
-| `test/js/grammar_es5.js` | ES5 语法综合 |
-| `test/js/bench.js` | 性能基准 |
+| `test/js/string.js` | built-in string methods |
+| `test/js/grammar_es5.js` | comprehensive ES5 grammar |
+| `test/js/bench.js` | performance benchmark |
 
-## 2.3 命令行参数
+## 2.3 Command-line arguments
 
-参数解析在 [`bin/mario/mario.c`](https://github.com/MisaZhu/mario_js/blob/master/bin/mario/mario.c) 的 `doargs()` 里，通过 `getopt` 处理：
+Argument parsing lives in `doargs()` in [`bin/mario/mario.c`](https://github.com/MisaZhu/mario_js/blob/master/bin/mario/mario.c), handled via `getopt` with the option string `"cda"`. The usage message the program actually prints is:
 
 ```
-Usage: mario (-c/d/a) <filename> [output]
+Usage: mario (-c/d/a) <filename>
 ```
 
-| 参数 | 含义 |
+An optional `[output]` argument may follow `<filename>` (used as the output filename only in `-c` compile mode):
+
+| Argument | Meaning |
 | --- | --- |
-| 无参数 | **运行模式**：编译并执行脚本 |
-| `-a` | **dump 模式**：只编译，把字节码反汇编成可读文本打印出来，不执行 |
-| `-c` | **编译模式**：只编译，把字节码写入 `.mbc` 文件（预编译） |
+| none | **Run mode**: compile and execute the script |
+| `-a` | **Dump mode**: compile only, disassemble the bytecode into readable text and print it, without executing |
+| `-c` | **Compile mode**: compile only, write the bytecode into a `.mbc` file (precompilation) |
 
-> 说明：源码里还定义了 `-d`，但当前 `doargs()` 只对 `c`/`a` 做了处理。
+> Note: the `getopt` option string in the source is `"cda"`, but the current `doargs()` only actually handles `c`/`a`; `-d` is not wired up yet.
+>
+> Also, at the very start `main()` calls `setvbuf(stdout, NULL, _IOLBF, 0)` to make standard output **line-buffered**, so that even when output is redirected to a file or pipe, `console.log` content appears promptly instead of waiting for the 4 KiB buffer to fill or the process to exit.
 
-## 2.4 查看字节码：`-a`
+## 2.4 Inspecting bytecode: `-a`
 
-这是学习 Mario 最有用的功能。写一个最小脚本：
+This is the most useful feature for learning Mario. Write a minimal script:
 
 ```javascript
 // /tmp/t.js
@@ -76,13 +82,13 @@ var a = 1 + 2;
 console.log(a);
 ```
 
-执行：
+Run:
 
 ```bash
 ./build/mario -a /tmp/t.js
 ```
 
-得到真实输出：
+You get the real output:
 
 ```
 mstr_index| value
@@ -109,40 +115,45 @@ pc_index | opr_code   ; instruction
 ---------------------------------------
 ```
 
-输出分成两部分：
+The output has two parts:
 
-1. **字符串表（mstr_table）**：所有出现过的标识符/字符串常量，指令用「下标」引用它们，避免在指令里内嵌字符串。
-2. **指令序列**：每一行是 `pc | 机器码 ; 助记符 操作数`。
+1. **String table (mstr_table)**: all identifiers/string constants that appear; instructions reference them by "index", avoiding embedding strings inside instructions.
+2. **Instruction sequence**: each line is `pc | machine code ; mnemonic operand`.
 
-先别急着理解每一列，第 3 章会把这个 32 位机器码拆开讲清楚。这里先建立一个直觉：
+Don't rush to understand every column; Chapter 3 breaks down this 32-bit machine code thoroughly. Here, just build an intuition:
 
-- `VAR "a"` 声明变量 `a`；
-- `LOAD "a"` 把 `a` 压栈（作为赋值目标）；
-- `INTS 1` / `INTS 2` 把两个整数压栈；
-- `PLUS` 弹出两个数、相加、压回；
-- `ASIGN` 把栈顶值赋给下面的目标；
-- `POP` 丢弃语句结果；
-- `CALLO "log$1"` 调用对象成员方法 `log`（`$1` 表示 1 个参数）；
-- `END` 结束。
+- `VAR "a"` declares the variable `a`;
+- `LOAD "a"` pushes `a` onto the stack (as the assignment target);
+- `INTS 1` / `INTS 2` push the two integers;
+- `PLUS` pops the two numbers, adds them, pushes the result back;
+- `ASIGN` assigns the top-of-stack value to the target below it;
+- `POP` discards the statement result;
+- `CALLO "log$1"` calls the object member method `log` (`$1` means 1 argument);
+- `END` finishes.
 
-## 2.5 预编译：`-c`
+## 2.5 Precompiling: `-c`
 
-把脚本编译成 `.mbc` 二进制字节码文件，之后可以直接加载运行，省去重复编译：
+Compile a script into a `.mbc` binary bytecode file, which can then be loaded and run directly, saving repeated compilation:
 
 ```bash
-# 生成 /tmp/t.mbc
+# No output name given: automatically replaces the input's .js with .mbc, producing /tmp/t.mbc
 ./build/mario -c /tmp/t.js
 
-# 直接运行预编译字节码
+# You can also specify the output filename explicitly
+./build/mario -c /tmp/t.js /tmp/out.mbc
+
+# Run the precompiled bytecode directly
 ./build/mario /tmp/t.mbc
 ```
 
-`.mbc` 文件的读写实现在 [`bin/lib/mbc.c`](https://github.com/MisaZhu/mario_js/blob/master/bin/lib/mbc.c)，格式细节见第 10 章。
+> When `-c` is not followed by an output filename, `main()` takes the input filename and replaces its `.js` with `.mbc` as the default output name.
 
-## 2.6 常见运行问题
+The `.mbc` file read/write implementation is in [`bin/lib/mbc.c`](https://github.com/MisaZhu/mario_js/blob/master/bin/lib/mbc.c); format details are in Chapter 10.
 
-- **`Failed to create VM...`**：说明三个平台函数指针（`_platform_malloc`/`_platform_free`/`_platform_out`）没有设置。命令行程序已在 `platform_init()` 里设好；如果你在自己程序里嵌入 Mario，务必先设置它们（见第 10 章）。
-- **`compile error at (line: X, col: Y)`**：编译期语法错误，位置由 `compile_error_pos()` 通过词法分析器计算得出。
-- **脚本没有输出**：确认调用了 `console.log(...)`，它由内建的 `Console` 类提供（见第 9 章）。
+## 2.6 Common runtime issues
 
-下一步：[第 3 章 · 字节码指令集详解](03-bytecode)，彻底搞懂上面那串机器码。
+- **`Failed to create VM...`**: means the three platform function pointers (`_platform_malloc`/`_platform_free`/`_platform_out`) are not set. The command-line program already sets them in `platform_init()`; if you embed Mario in your own program, be sure to set them first (see Chapter 10).
+- **`compile error at (line: X, col: Y)`**: a compile-time syntax error; the position is computed by `compile_error_pos()` through the lexer.
+- **Script produces no output**: confirm you called `console.log(...)`, which is provided by the built-in `Console` class (see Chapter 9).
+
+Next: [Chapter 3 · Bytecode Instruction Set](03-bytecode), to fully understand that string of machine code above.
